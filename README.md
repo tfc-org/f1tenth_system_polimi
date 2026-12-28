@@ -1,5 +1,7 @@
 # f1tenth_system
 
+> **This fork (`tfc-org/f1tenth_system_polimi`)** adds the package [`polimi_car`](polimi_car/README.md): one launch file that turns our car's hardware (Orbbec LiDAR and camera, gamepad) into ROS topics. The rest is upstream's.
+
 Drivers onboard f1tenth race cars. This branch is under development for migration to ROS2. See the [documentation of F1TENTH](https://f1tenth.readthedocs.io/en/foxy_test/getting_started/firmware/index.html) on how to get started.
 
 ## Cloning submodules
