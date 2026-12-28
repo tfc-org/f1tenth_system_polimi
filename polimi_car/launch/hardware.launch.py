@@ -13,7 +13,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node, SetParameter, SetRemap
 
-from polimi_car import camera_config
+from polimi_car import camera_config, joy_config
 
 
 def _driver(name: str) -> PythonLaunchDescriptionSource:
@@ -32,6 +32,8 @@ def _setup(context: LaunchContext) -> Sequence[LaunchDescriptionEntity]:
     lidar, camera = _driver('lidar.launch.py'), _driver('gemini_330_series.launch.py')
     camera_file = os.path.expanduser(argument('camera_config'))
     camera_config.check(camera_file, [a.name for a in camera.get_launch_description(context).get_launch_arguments()])
+    joy_file = os.path.expanduser(argument('joy_config'))
+    joy_config.check(joy_file)
     return [
         # The driver's file has no argument for the frame's or the topic's name.
         _alone(SetParameter('lidar_frame_id', 'laser'), SetRemap('scan/points', '/scan'),
@@ -41,7 +43,7 @@ def _setup(context: LaunchContext) -> Sequence[LaunchDescriptionEntity]:
         _alone(IncludeLaunchDescription(camera, launch_arguments=[('config_file_path', camera_file)])),
         # Crashed, it starts again alone; the two Orbbec drivers' launch files have no such option.
         Node(package='joy', executable='joy_node', name='joy', output='screen', respawn=True, respawn_delay=2.0,
-             parameters=[os.path.join(get_package_share_directory('f1tenth_stack'), 'config', 'joy_teleop.yaml')]),
+             parameters=[joy_file]),
     ]
 
 
@@ -50,5 +52,7 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument('lidar_ip', description="The SL450's address."),
         DeclareLaunchArgument('lidar_rate', description='Scans per second.'),
         DeclareLaunchArgument('camera_config', description='YAML file with arguments of gemini_330_series.launch.py.'),
+        DeclareLaunchArgument('joy_config', description="joy_node's parameters, in a block named joy.", default_value=os.path.join(
+            get_package_share_directory('f1tenth_stack'), 'config', 'joy_teleop.yaml')),
         OpaqueFunction(function=_setup),
     ])

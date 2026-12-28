@@ -1,10 +1,9 @@
-"""A typo in the camera's file stops the launch, and joy_node finds its parameters."""
+"""A file the driver or joy_node would ignore stops the launch, and joy_node finds its parameters."""
 import pathlib
 
 import pytest
-import yaml
 
-from polimi_car import camera_config
+from polimi_car import camera_config, joy_config
 
 PACKAGE = pathlib.Path(__file__).parents[1]
 LAUNCH = (PACKAGE / 'launch' / 'hardware.launch.py').read_text()
@@ -41,8 +40,26 @@ def test_a_missing_file_is_named(tmp_path: pathlib.Path) -> None:
 
 def test_joy_node_has_the_name_its_file_uses() -> None:
     # The file is keyed by node name: under any other name joy_node ignores it.
-    assert 'joy' in yaml.safe_load(JOY_TELEOP.read_text())
+    joy_config.check(str(JOY_TELEOP))
     assert "executable='joy_node', name='joy'" in LAUNCH
+
+
+@pytest.mark.parametrize('text', ['', 'joy_teleop: {ros__parameters: {}}', '- joy'])
+def test_a_file_joy_node_would_ignore_stops(tmp_path: pathlib.Path, text: str) -> None:
+    path = tmp_path / 'pad.yaml'
+    path.write_text(text)
+    with pytest.raises(RuntimeError, match="pad.yaml has no 'joy:' block"):
+        joy_config.check(str(path))
+
+
+def test_a_missing_gamepad_file_is_named(tmp_path: pathlib.Path) -> None:
+    with pytest.raises(FileNotFoundError, match='nothing.yaml'):
+        joy_config.check(str(tmp_path / 'nothing.yaml'))
+
+
+def test_the_launch_checks_the_file_it_gives_joy_node() -> None:
+    assert 'joy_config.check(joy_file)' in LAUNCH
+    assert 'parameters=[joy_file]' in LAUNCH
 
 
 def test_every_node_of_ours_starts_again_after_a_crash() -> None:
